@@ -6,7 +6,7 @@
 \usepackage{amsfonts}
 \usepackage{graphicx}
 \usepackage{geometry}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{setspace}
 \usepackage{titling}
 \usepackage{float}
@@ -34,7 +34,7 @@
 \pagenumbering{gobble}
 
 \begin{titlepage}
-    \centering
+	\centering
 
     \vspace*{1.5cm}
 
@@ -190,7 +190,7 @@
 
     \begin{figure}
       \centering
-      \includegraphics[width=0.8\textwidth]{media/codlag.png}
+      \includegraphics[width=0.75\textwidth]{media/codlag.png}
       \caption{Esquema de un sistema de propulsión CODLAG.~\cite{eswiki:155303009}}
       \label{fig:esquema-codlag}
     \end{figure}
@@ -216,7 +216,7 @@
     
     Finalmente, los gases llegan a la turbina de potencia que es la que los convierte en fuerza para mover el barco. Esta aprovecha tanto la energía térmica como la presión de estos gases para hacer girar el eje externo que está conectado a la hélice del barco. Las variables GTn(rpm del eje exterior) y GTT(par de eje de la turbina) nos dan la información completa de cuánto y con cuánta fuerza se va a mover la hélice y por lo tanto el barco. Este proceso queda resumido en el diagrama de la Figura~\ref{fig:diag-turbina-gas}.~\cite{saravanamuttoo2017gas}
 
-    \begin{figure}
+    \begin{figure}[H]
       \centering
       \includegraphics[width=0.8\textwidth]{media/diagrama-turbina.png}
       \caption{Diagrama del funcionamiento de una turbina de gas.~\cite{jet_engine_spanish}}
