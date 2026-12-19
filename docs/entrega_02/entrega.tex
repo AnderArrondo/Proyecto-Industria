@@ -1,0 +1,128 @@
+
+\documentclass[a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\usepackage{titling}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+
+
+\geometry{margin=2.5cm}
+\setstretch{1.15}
+
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Mantenimiento basado en la condición}
+\fancyhead[R]{\small Analítica de Datos para la Industria}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{15pt}
+\begin{document}
+\hypersetup{pageanchor=false}
+\pagenumbering{gobble}
+
+\begin{titlepage}
+	\centering
+
+    \vspace*{1.5cm}
+
+    {\Huge \bfseries Mantenimiento basado en la condición de las plantas propulsoras navales\par}
+
+    \vspace{0.35cm}
+
+    {\Large
+    Analítica de Datos para la Industria
+    \par}
+
+    \vspace{0.75cm}
+
+    {\large
+    \textbf{Autores}\\[0.25cm]
+
+    Markel Adánez$^{1}$ \qquad
+    Unai López$^{1}$ \qquad
+    Ander Arrondo$^{1}$
+    \par}
+
+    \vspace{0.75cm}
+
+    {\large
+    \textbf{Universidad de Deusto}$^{1}$\\[0.15cm]
+    Facultad de Ingeniería
+    \par}
+    \vspace{0.25cm}
+    {\small \today\par}
+
+    \vspace{0.5cm}
+
+    \includegraphics[width=0.25\textwidth]{media/deusto.png}
+
+    \vspace{0.5cm}
+
+    \begin{minipage}{0.9\textwidth}
+        {\centering
+          \textbf{\large Resumen}\par
+        }
+
+        \vspace{0.3cm}
+
+        \small
+        Este articulo documenta el problema industrial que se pretende resolver, información relativa a la temática en cuestión, el origen y estructura de los datos adquiridos y una hoja de ruta sobre cómo pretendemos resolver dicha problemática. Finalmente, se proporciona un planificación ideal para el cumplimiento de cada etapa del proyecto.
+    \end{minipage}
+    
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=0.85\textwidth]{media/naval_propulsion_plant.jpg}
+      \caption{Ejemplo de la estructura de un propulsor naval.~\cite{wartsila_rina_novel_propulsion_arrangement_2021}}
+      \label{fig:estructura-propulsor}
+    \end{figure}
+
+\end{titlepage}
+
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+
+
+\section{Resumen de la entrega anterior}
+  % TODO
+
+\section{Metodología de trabajo}
+  % TODO
+
+  \subsection{Arquitectura de la solución}
+    % TODO
+  \subsection{Fase de adquisición de datos}
+    % TODO
+  \subsection{Fase de análisis exploratorio de datos}
+    % TODO
+  \subsection{Fase de modelado}
+    % TODO
+  \subsection{Fase de evaluación y validación}
+    % TODO
+
+\section{Conclusiones}
+  % TODO
+
+\appendix
+\section{Uso de inteligencia artificial}
+  % TODO
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
