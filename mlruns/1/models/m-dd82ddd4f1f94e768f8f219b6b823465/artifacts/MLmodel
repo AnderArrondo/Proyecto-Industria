@@ -1,0 +1,24 @@
+artifact_path: file:C:/Users/marke/Desktop/Otros/Proyecto-Industria/mlruns/1/models/m-dd82ddd4f1f94e768f8f219b6b823465/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.14.2
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.10.0
+    skops_trusted_types:
+    - sklearn.tree._tree.Tree
+mlflow_version: 3.18.2
+model_id: m-dd82ddd4f1f94e768f8f219b6b823465
+model_size_bytes: 6867098
+model_uuid: m-dd82ddd4f1f94e768f8f219b6b823465
+prompts: null
+run_id: 13e76e29bbfc4175969004cdccc01ee9
+utc_time_created: '2026-12-20 19:01:39.046619'
