@@ -23,15 +23,42 @@ LABELS = {
     "TIC": "Control de inyección", "mf": "Caudal de combustible",
 }
 
+def fetch_models():#preguntar a bento que modelos ya hay entrrnados
+    try:
+        response = httpx.post(f"{API}/list_models", json={}, timeout=15)
+        response.raise_for_status()
+        return response.json()
+    except httpx.RequestError:
+        st.error(f"No se pudo conectar con BentoML en {API}.")
+        return []
+    except httpx.HTTPStatusError as exc:
+        st.error(f"Error al listar modelos (HTTP {exc.response.status_code}).")
+        return []
 
-def inputs(columns, example, group):
+def format_model(m):
+    rmse = m.get("metrics", {}).get("rmse")
+    rmse_txt = f" · RMSE {rmse:.5f}" if rmse is not None else ""
+    return f"v{m['version']} · {m['algorithm']} · LP {m['lever_position']:g} · {m['target']}{rmse_txt}"
+
+
+def activate_model(version: int):#cargar modelo
+    try:
+        response = httpx.post(f"{API}/load_model", json={"version": version}, timeout=30)
+        response.raise_for_status()
+        return True
+    except (httpx.RequestError, httpx.HTTPStatusError) as exc:
+        st.error(f"No se pudo cargar la versión v{version} en BentoML: {exc}")
+        return False
+
+
+def inputs(columns, example, group, model):
     values = {}
     for i, name in enumerate(columns):
         if i % 3 == 0:
             row = st.columns(3)
         values[name] = row[i % 3].number_input(
             f"{name} · {LABELS.get(name, name)}", value=float(example[name]),
-            format="%.6f", step=0.001, key=f"{group}_{example['lp']}_{name}",
+            format="%.6f", step=0.001, key=f"{group}_{model}_{example['lp']}_{name}",
         )
     return values
 
@@ -59,24 +86,37 @@ def predict(values):
 
 
 st.title("Inferencia del modelo")
-training = st.session_state.get("last_training")
-if not training:
-    st.info("Entrena un modelo en esta sesión para configurar las entradas de la predicción.")
+models=fetch_models()
+if not models:
+    st.info("No hay modelos entrenados todavía en MLflow.")
     st.page_link("dashboard/entrenamiento.py", label="Ir a entrenamiento", icon=":material/arrow_forward:")
     st.stop()
 
-config, metadata = training
-features = metadata["features"]
-lp = config["lever_position"]
-target = TARGETS[metadata["target"]]
+selected_model = st.selectbox(
+    "Selecciona un modelo entrenado",
+    options=models,
+    format_func=format_model,
+)
+
+version = selected_model["version"]
+if st.session_state.get("active_model_version") != version:
+    with st.spinner(f"Cargando modelo v{version}…"):
+        if activate_model(version):
+            st.session_state.active_model_version = version
+
+features = selected_model["features"]
+lp = selected_model["lever_position"]
+target = TARGETS.get(selected_model["target"], selected_model["target"])
+
 df = pl.read_parquet(DATA).drop(list(TARGETS))
 example = df.filter(pl.col("lp") == lp).row(0, named=True)
 unused = [name for name in example if name not in features]
 
 with st.container(border=True):
     model_col, target_col, lp_col = st.columns([1, 2, 1])
-    model_col.caption("Último modelo de esta sesión")
-    model_col.write(metadata["algorithm"])
+    model_col.caption("Modelo Seleccionado")
+    model_col.write(selected_model["algorithm"])
+
     target_col.caption("Variable objetivo")
     target_col.write(target)
     lp_col.caption("Posición de entrenamiento")
@@ -84,17 +124,17 @@ with st.container(border=True):
 
 with st.container(border=True):
     st.subheader(f"Variables del modelo: {len(features)}")
-    values = inputs(features, example, "used")
+    values = inputs(features, example, "used", version)
 
 if unused:
     with st.expander(f"Variables no utilizadas: {len(unused)}"):
         st.caption("Son opcionales. Puedes anotarlas aquí, pero no se enviarán al modelo ni afectarán al resultado.")
-        inputs(unused, example, "unused")
+        inputs(unused, example, "unused", version)
 
 if st.button("Calcular predicción", icon=":material/play_arrow:", type="primary", width="stretch"):
     prediction = predict(values)
-    st.session_state.last_prediction = (metadata, lp, values, prediction)
+    st.session_state.last_prediction = (version, lp, values, prediction)
 
 previous = st.session_state.get("last_prediction")
-if previous and previous[:3] == (metadata, lp, values) and previous[3] is not None:
+if previous and previous[:3] == (version, lp, values) and previous[3] is not None:
     st.metric(target, f"{previous[3]:.6f}", border=True)
