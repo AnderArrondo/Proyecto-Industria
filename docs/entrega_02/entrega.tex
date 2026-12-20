@@ -5,6 +5,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsfonts}
 \usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{geometry}
 \usepackage[hidelinks]{hyperref}
 \usepackage{setspace}
@@ -13,7 +14,9 @@
 \usepackage{fancyhdr}
 \usepackage{amsmath}
 \usepackage{tikz}
+\usepackage{animate}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
 
 
 \geometry{margin=2.5cm}
@@ -116,7 +119,7 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
 
     Consideramos interesante poder acceder al simulador que generó los datos por dos motivos fundamentales: transparencia y usos alternativos potenciales. Respecto al primer motivo, una fuente transparente permite examinar el origen de posibles errores y favorece el entendimiento global de los datos. En cuanto a lo segundo, en caso de tener un simulador fiable, podrían hacerse simulaciones temporales con el fin de poner a prueba nuestros modelos en entornos verosímiles. El simulador actual solo proporciona un registro por cada trio de palanca de mando, degradación del compresor y degradación de la turbina $(lp, d_c, d_t)$.
 
-    El estudio científico desarrolla algunas fórmulas matemáticas que rigen en el simulador, por lo que se trató de replicarlo mediante inteligencia artificial (Figura~\ref{fig:descarte-simulador}). Nótese que la delegación de este trabajo a la IA viene dada porque no corresponde directamente con el objetivo del trabajo y no tenemos los conocimientos técnicos para crear un simulador desde cero. El prompt inicial contenía el artículo completo junto a unas instrucciones con el objetivo de replicar los resultados del simulador mencionado. Tras varias iteraciones fallidas  se descartó la idea por completo, dado que se desconoce gran parte de las mecánicas implementadas en él.
+    El estudio científico desarrolla algunas fórmulas matemáticas que rigen en el simulador, por lo que se trató de replicarlo mediante inteligencia artificial, aplicando metodologías de ingeniería inversa (Figura~\ref{fig:descarte-simulador}). Nótese que la delegación de este trabajo a la IA viene dada porque no corresponde directamente con el objetivo del trabajo y no tenemos los conocimientos técnicos para crear un simulador desde cero. El prompt inicial contenía el artículo completo junto a unas instrucciones con el objetivo de replicar los resultados del simulador mencionado. Tras varias iteraciones fallidas se descartó la idea por completo, dado que se desconoce gran parte de las mecánicas implementadas en él.
 
     \begin{figure}[H]
     \centering
@@ -159,7 +162,7 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
 
     \begin{itemize}
       \item \textbf{Streamlit:} esta herramienta proporciona la interfaz de usuario con la cual se puede acceder a la información sobre el conjunto de datos, el análisis exploratorio y la fase de entrenamiento de modelos. La interfaz funciona a través de una servicio web, por lo que podría accederse desde cualquier dispositivo.
-      \item \textbf{BentoML:} proporciona un servicio de inferencia estandarizado para realizar las predicciones con una interfaz común independiente del modelo concreto a utilizar.      
+      \item \textbf{BentoML:} proporciona un motor de inferencia estandarizado para realizar las predicciones con una interfaz común independiente del modelo concreto a utilizar.      
     \end{itemize}
 
     \begin{figure}[H]
@@ -168,10 +171,18 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
       \caption{Arquitectura software de la solución propuesta, incluyendo los objetivos por componente.}
       \label{fig:arquitectura}
     \end{figure}
-  \subsection{Fase de adquisición de datos}
-    Este apartado contempla todas las transformaciones realizadas como preprocesamiento.
+  \subsection{Fase de adquisición de datos y preprocesamiento}
+    Este apartado contempla todas las transformaciones realizadas como preprocesamiento de los datos.
     
-    Con el objetivo de minimizar la latencia de carga en \textit{Streamlit} se transforma el archivo del conjunto de datos original (en formato de texto plano) a un archivo \textit{parquet}. Este formato carga datos a mayor velocidad que archivos \textit{csv} y permite exclusiva de ciertas columnas para aumentar el rendimiento.
+    Con el objetivo de minimizar la latencia de carga en \textit{Streamlit} se transforma el archivo del conjunto de datos original (en formato de texto plano) a un archivo \textit{parquet}. Este formato carga datos a mayor velocidad que los archivos \textit{csv} y permite el acceso exclusivo de ciertas columnas para aumentar el rendimiento.
+
+    A la hora de examinar las distintas características del dataset, decidimos eliminar algunas de ellas para la fase de modelado, aunque en \textit{Streamlit} sean visibles. Esto ocurre por distintas razones que se explican a continuación:
+
+    \begin{itemize}
+      \item \textbf{Características constantes:} dos de las columnas del conjunto de datos tienen valores constantes para todos los registros. Estos son \texttt{T1} (Temperatura de entrada del aire al compresort y \texttt{P1} (	
+presión de entrada del aire al compresor). Puesto que la varianza de estas columnas es cero, no aportan ninguna información discriminativa para las predicciones, de tal manera que decidimos descartarlas.
+      \item \textbf{Independencia de las columnas}: la base de datos es creada usando como entrada del simulador combinaciones del trio $(lp, d_c, d_t)$. En consecuencia, la columna \texttt{lp} (posición de la palanca) es independiente de nuestras variables objetivo y, por ende, se desecha para las predicciones. Adicionalmente, algunas variables que dependen exclusivamente de esta última también son ignoradas en el modelado. Estas son: \texttt{v} (velocidad del buque) que es directamente proporcional a \texttt{lp} y \texttt{Pexh} (presión de los gases de escape de la turbina) donde su valor depende exclusivamente de la posición de la palanca.
+    \end{itemize}
 
     Adicionalmente, la variable de velocidad en el dataset original se medía en nudos. Pese a que es una unidad de medida correcta para dicha magnitud, no estamos familiarizados con ella. Por lo tanto, se decide transformar la columna a una unidad más reconocible para nuestros estándares como es el kilómetro por hora (km/h). La Ecuación~\ref{eq:conversion-unidad} muestra la fórmula de conversión entre unidades.
 
@@ -184,13 +195,47 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
     La fase exploratoria se divide en una descripción general del dataset, el análisis de correlaciones y técnicas de reducción de dimensionalidad. Cada una de estas tiene una ventana independiente dentro de la web de \textit{Streamlit}.
     
     \subsubsection{General}
-      % TODO 
+      La ventana general contiene una tabla para poder examinar los datos en bruto del conjunto de datos. Por defecto, se muestra una tabla de $10 \times 18$, pero esta es extensible hasta $1000 \times 18$ mediante un deslizable de \textit{Streamlit} a mano izquierda. Este parámetro se limita a mil registros porque consideramos que examinar más datos en bruto no aporta valor y requiere demasiados recursos de almacenamiento. En realidad, el conjunto de datos completo tiene una dimensionalidad de $11\,924 \times 18$, donde dos de esas dieciocho variables son las variables objetivo.
+
+      Debido a la variedad de columnas presentes, también se añade otra tabla que detalla el nombre, la descripción de lo que mide y la unidad utilizada para cada columna. Esto permite consultar rápidamente el significado de cada variable para poder interpretar las visualizaciones de las ventanas posteriores de correlaciones y reducción de dimensionalidad. Además, para alguien que no se haya familiarizado con los nombres de las variables puede resultarle complicado interpretar los datos desconociendo su significado real, ya que los nombres de las variables son cortos y poco descriptivos.
       
     \subsubsection{Correlaciones}
-      % TODO
+      Esta pestaña, en concreto, permite seleccionar uno de los nueve valores de la variable \texttt{lp} y muestra la matriz de correlaciones con los datos filtrados por ese valor concreto. De esta manera, se logra visualizar como cada valor de la posición de la palanca corresponde con una distribución diferente de los datos.
       
-    \subsubsection{Reducción de dimensionalidad}
+      De hecho, las correlaciones entre variables dependen de esta posición. Véase la Figura~\ref{fig:correl_mats}, por ejemplo. Para el caso de \texttt{lp=1}, solo la variable \texttt{GGn} comparte una correlación relativamente fuerte contra las dos variables de degradación. En cambio, en \texttt{lp=9} se encuentran múltiples variables con fuertes correlaciones con respecto a estas.
+
+      Lo mencionado anteriormente sobre las columnas \texttt{T1}, \texttt{P1}, \texttt{lp}, \texttt{v} y \texttt{Pexh} se aprecia visualmente en la pestaña de correlaciones. Las celdas en gris que contienen el texto \texttt{n/d} son constantes y, por tanto, las correlaciones de estas no están matemáticamente definidas ($\frac{0}{0}$).
+
+      \begin{figure}[htbp]
+        \centering
+        \begin{subfigure}[b]{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{media/correl_mat_lp1.png}
+            \caption{Matriz de correlación \texttt{lp=1}}
+            \label{fig:correl_mat_lp1}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[b]{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{media/correl_mat_lp9.png}
+            \caption{Matriz de correlación \texttt{lp=9}}
+            \label{fig:correl_mat_lp9}
+        \end{subfigure}
+        \caption{Comparativa de matrices de correlación entre \texttt{lp=1} y \texttt{lp=9}.}
+        \label{fig:correl_mats}
+    \end{figure}
+
+      La comparación de matrices de correlación en base a \texttt{lp} ofrece información que puede estar relacionada con la siguiente pestaña sobre reducción de dimensionalidad. Prestando atención a las dos variables que pretendemos predecir, notamos que para los valores de \texttt{lp=\{1.138, 2.992\}} las correlaciones del resto de cracterísticas son generalmente débiles, mientras que en el resto de valores de la palanca existen fuerte correlaciones. Esta comparativa puede apreciarse en las Subfiguras~\ref{fig:correl_mat_lp1} y~\ref{fig:correl_mat_lp9}.
+      
+    \subsubsection{Ingeniería de características}
       % TODO
+
+      \begin{figure}[htbp]
+        \centering
+        \animategraphics[autoplay, loop, width=0.8\textwidth]{1.3}{media/pca-dc-}{0}{3}
+        \caption{Visualización 3D de PCA (animación visible en Adobe Acrobat Reader u Okular).}
+        \label{fig:pca_anim}
+      \end{figure}
       
   \subsection{Fase de modelado}
     % TODO
