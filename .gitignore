@@ -29,3 +29,6 @@ env/
 .lattedit/
 docs/entrega_01/.lattedit/
 docs/entrega_01/.lattedit/project.json
+
+!docs/orig/coraddu2014.pdf
+*:Zone.Identifier
