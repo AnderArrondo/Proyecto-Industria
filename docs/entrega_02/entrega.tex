@@ -12,6 +12,8 @@
 \usepackage{float}
 \usepackage{fancyhdr}
 \usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
 
 
 \geometry{margin=2.5cm}
@@ -79,7 +81,7 @@
         \vspace{0.3cm}
 
         \small
-        Este articulo documenta el problema industrial que se pretende resolver, información relativa a la temática en cuestión, el origen y estructura de los datos adquiridos y una hoja de ruta sobre cómo pretendemos resolver dicha problemática. Finalmente, se proporciona un planificación ideal para el cumplimiento de cada etapa del proyecto.
+        Este documento detalla la solución software propuesta para predecir la degradación de plantas propulsoras navales con el fin de optimizar el rendimiento. Para esto, se ha realizado un análisis exploratorio a partir de \textit{Streamlit}, además de una interfaz conectada a \textit{MLFlow} para almacenar los experimentos de model engineering que son desplegados en \textit{BentoML}. Finalmente, se realiza una comparativa de los resultados obtenidos para extraer conclusiones valiosas sobre el análisis predictivo.
     \end{minipage}
     
     \begin{figure}[H]
@@ -99,11 +101,59 @@
 
 
 \section{Resumen de la entrega anterior}
-  % TODO
+  \label{sec:trabajo-previo}
+En la entrega previa se planteó el problema del mantenimiento basado en la condición de plantas propulsoras navales, un ámbito crítico dado que el transporte marítimo sostiene más del 80\% del comercio mundial. El objetivo principal del proyecto es predecir los coeficientes de degradación del compresor ($k_{Mc}$) y de la turbina ($k_{Mt}$) de una fragata equipada con un sistema de propulsión híbrido \textit{CODLAG} (diésel-eléctrico y turbina de gas), con el fin de anticipar fallos y optimizar las tareas de mantenimiento.
+
+Para ello, se seleccionó el conjunto de datos \textit{Condition Based Maintenance of Naval Propulsion Plants} del repositorio UCI, compuesto por 11\,934 observaciones simuladas con 16 variables de entrada (presiones, temperaturas, revoluciones, par y caudal de combustible) y 2 variables objetivo. Además de contextualizar el funcionamiento físico del sistema propulsor, se estableció como hipótesis que la precisión predictiva será mayor en estados de deterioro avanzado que en fases incipientes, fijando como meta un error absoluto medio (MAE) igual o inferior a $0.01$ para cada coeficiente.
+
+Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de datos y su conversión a formato \textit{Parquet}, el análisis exploratorio y de dimensionalidad, el preprocesamiento (normalización, transformación de variables, conversión al sistema métrico y partición en entrenamiento, validación y prueba), el modelado predictivo usando herramientas claves como \textit{Streamlit} para la visualización de datos, \textit{MLFlow} para la trazabilidad de la fase de entrenamietno de modelos y \textit{BentoML} para exponer una interfaz común de inferencia.
 
 \section{Metodología de trabajo}
-  % TODO
+  Este apartado abarca la totalidad de la solución software propuesta para la resolución de la problemática. Desde su arquitectura basada en servicios interconectados, hasta el flujo de trabajo realizado a los datos para la obtención de resultados valiosos.
 
+  \subsection{Intentos fallidos}
+    Tal y como se mencionó anteriormente (Sección~\ref{sec:trabajo-previo}), el conjunto de datos de este trabajo es sintético, puesto que fue generado a partir de un simulador avanzado. En el paper original, a pesar de que no menciona el simulador concreto utilizado, se refiere a un simulador implementado en \textit{Simulink} de \textit{MATLAB}. Este no parece ser de código abierto, ni accesible por ningún método.
+
+    Consideramos interesante poder acceder al simulador que generó los datos por dos motivos fundamentales: transparencia y usos alternativos potenciales. Respecto al primer motivo, una fuente transparente permite examinar el origen de posibles errores y favorece el entendimiento global de los datos. En cuanto a lo segundo, en caso de tener un simulador fiable, podrían hacerse simulaciones temporales con el fin de poner a prueba nuestros modelos en entornos verosímiles. El simulador actual solo proporciona un registro por cada trio de palanca de mando, degradación del compresor y degradación de la turbina $(lp, d_c, d_t)$.
+
+    El estudio científico desarrolla algunas fórmulas matemáticas que rigen en el simulador, por lo que se trató de replicarlo mediante inteligencia artificial (Figura~\ref{fig:descarte-simulador}). Nótese que la delegación de este trabajo a la IA viene dada porque no corresponde directamente con el objetivo del trabajo y no tenemos los conocimientos técnicos para crear un simulador desde cero. El prompt inicial contenía el artículo completo junto a unas instrucciones con el objetivo de replicar los resultados del simulador mencionado. Tras varias iteraciones fallidas  se descartó la idea por completo, dado que se desconoce gran parte de las mecánicas implementadas en él.
+
+    \begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.8cm and 1.2cm,
+        every node/.style={font=\small, align=center},
+        base/.style={rectangle, rounded corners, draw=black!80, thick, minimum width=3.8cm, minimum height=1cm, fill=blue!5},
+        process/.style={rectangle, rounded corners, draw=black!80, thick, minimum width=3.8cm, minimum height=1cm, fill=orange!10},
+        fail/.style={rectangle, rounded corners, draw=red!70!black, thick, minimum width=3.8cm, minimum height=1cm, fill=red!10},
+        decision/.style={diamond, aspect=2.2, draw=black!80, thick, fill=yellow!10, inner sep=1pt},
+        arrow/.style={-{Stealth[scale=1.1]}, thick, draw=black!80}
+    ]
+
+    % Nodos principales
+    \node (paper) [base] {Paper original \\ (Fórmulas matemáticas parciales)};
+    \node (simulink) [fail, right=of paper] {Simulador original \\ (\textit{MATLAB / Simulink}) \\ \footnotesize \textit{No accesible / Código cerrado}};
+    
+    \node (prompt) [process, below=1cm of paper] {Intento de réplica con IA \\ (Prompt: paper completo + instrucciones)};
+    \node (check) [decision, below=0.9cm of prompt] {¿Replica resultados?};
+    \node (discard) [fail, below=0.9cm of check] {\textbf{Idea descartada} \\ \footnotesize \textit{Mecánicas internas desconocidas}};
+
+    % Flechas
+    \draw [arrow, dashed] (paper) -- (simulink) node[midway, above, font=\scriptsize] {Basado en};
+    \draw [arrow] (paper) -- (prompt);
+    \draw [arrow] (prompt) -- (check);
+    
+    % Bucle de iteraciones fallidas
+    \draw [arrow] (check.west) -- ++(-1.5,0) node[midway, above, font=\scriptsize] {No} |- (prompt.west) node[pos=0.25, left, font=\scriptsize] {Iteraciones \\ fallidas};
+    
+    % Descarte final
+    \draw [arrow] (check) -- (discard) node[midway, right, font=\scriptsize] {Tras varios intentos};
+
+    \end{tikzpicture}
+    \caption{Proceso y descarte de la réplica del simulador original mediante IA.}
+    \label{fig:descarte-simulador}
+\end{figure}
+    
   \subsection{Arquitectura de la solución}
     % TODO
   \subsection{Fase de adquisición de datos}
