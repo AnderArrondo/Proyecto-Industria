@@ -69,7 +69,7 @@ class DecayCoefficientService:
             raise InvalidArgument("Hay que cargar un modelo.")
 
         X = pd.DataFrame(data)
-        return self.model.predict(X)
+        return self.model.predict(X).tolist()
 
     @bentoml.api
     def train(
