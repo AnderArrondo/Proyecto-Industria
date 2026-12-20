@@ -10,7 +10,7 @@ uv run streamlit run src/streamlit.py
 
 ### BentoML
 ```bash
-uv run bentoml serve src.modelos.service:DecayCoefficientService
+uv run bentoml serve src.modelos.service:DecayCoefficientService --reload
 ```
 
 ### MLFlow

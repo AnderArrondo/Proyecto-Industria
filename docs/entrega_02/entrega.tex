@@ -284,14 +284,55 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
       
       
   \subsection{Fase de modelado}
-    El entrenamiento de modelos se ha realizado a partir de una ventana de \textit{Streamlit} que es compatible con una serie de modelos base predefinidos. Entre estos se encuentran, por ejemplo, la regresión lineal, random forest o multilayer perceptron (MLP). Esta ventana permite al usuario elegir uno de estos modelos junto a otras configuraciones de entrenamiento: porcentaje del split entre train-set y test-set, hiperparámetros propios de modelo seleccionado o la opción de aplicar validación cruzada.
+    El entrenamiento de modelos se ha realizado a partir de una ventana de \textit{Streamlit} que es compatible con una serie de modelos base predefinidos. Entre estos se encuentran, por ejemplo, la regresión lineal, random forest o multilayer perceptron (MLP). Esta ventana permite al usuario elegir uno de estos modelos junto a otras configuraciones de entrenamiento: porcentaje del split entre train-set y test-set, hiperparámetros propios de modelo seleccionado o la opción de aplicar validación cruzada. La Figura~\ref{fig:interfaz-entrenamiento} muestra esta interfaz de entrenamiento, donde se aprecian la selección del algoritmo, la variable objetivo, la posición de la palanca (\texttt{lp}), las variables de entrada, el porcentaje de datos de entrenamiento y los hiperparámetros del modelo.
 
     Una vez escogida una configuración dada, al entrenar el modelo se envía una petición al servicio de \textit{BentoML} para que entrene un modelo con dichas características y recibe las distintas métricas de evaluación. Internamente, el servicio de \textit{BentoML} guarda un checkpoint utilizando \textit{MLFlow} para posibilitar la reutilización de dicho modelo, en caso de ser el óptimo. Adicionalmente, \textit{MLFlow} permite acceder a la configuración enviada como petición para poder replicar los resultados obtenidos si hiciese falta.
 
-    Gracias esta forma de trabajar, existe otra ventana dentro de la página web que funciona como un motor de inferencia, el cual permite escoger entre los distintos modelos ya entrenados (y almacenados en \textit{MLFlow}) para poder hacer nuevas predicciones. En este caso en concreto, puesto que nuestro dataset no tiene ningún componente temporal, no podemos hacer predicciones en tiempo real. Por lo que esta herramienta permite introducir valores de cada variable de entrada manualmente por el usuario en su lugar.
+    Gracias esta forma de trabajar, existe otra ventana dentro de la página web que funciona como un motor de inferencia, el cual permite escoger entre los distintos modelos ya entrenados (y almacenados en \textit{MLFlow}) para poder hacer nuevas predicciones. En este caso en concreto, puesto que nuestro dataset no tiene ningún componente temporal, no podemos hacer predicciones en tiempo real. Por lo que esta herramienta permite introducir valores de cada variable de entrada manualmente por el usuario en su lugar. La Figura~\ref{fig:interfaz-inferencia} muestra esta ventana de inferencia, en la que se selecciona un modelo entrenado (en el ejemplo, \textit{LinearRegression} con \texttt{lp=1.138} y RMSE $0.00627$), se muestran sus datos y los valores de las 11 variables de entrada, y se ofrece el botón para calcular la predicción.
+
+    \begin{figure}[H]
+      \centering
+      \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{media/interfaz-entrenamiento.png}
+        \caption{Interfaz de entrenamiento de modelos.}
+        \label{fig:interfaz-entrenamiento}
+      \end{subfigure}
+      \hfill
+      \begin{subfigure}[b]{0.5\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{media/interfaz-inferencia.png}
+        \caption{Interfaz de inferencia del modelo.}
+        \label{fig:interfaz-inferencia}
+      \end{subfigure}
+      \caption{Interfaces de \textit{Streamlit} para el entrenamiento y la inferencia de modelos.}
+      \label{fig:interfaz-entrenamiento-inferencia}
+    \end{figure}
     
   \subsection{Fase de evaluación y validación}
-    % TODO
+    
+    \begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{media/mae-lp2-vs-rest.png}
+        \caption{Métrica MAE de los resultados obtenidos.}
+        \label{fig:correl_lp1}
+    \end{subfigure}
+
+    \hfill
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{media/r2-lp2-vs-rest.png}
+        \caption{Métrica $R^2$ de los resultados obtenidos.}
+        \label{fig:correl_lp9}
+    \end{subfigure}
+
+    \caption{Comparación de resultados de la degradación de la turbina para distintos valores de \texttt{lp}.}
+    \label{fig:correl_comparacion}
+\end{figure}
+    
 
 \section{Conclusiones}
   % TODO
