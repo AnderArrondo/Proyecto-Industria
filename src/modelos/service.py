@@ -1,11 +1,11 @@
 import bentoml
 from bentoml.exceptions import InvalidArgument
 
-from modelo import BaseModel
+from src.modelos.modelo import BaseModel
 
 import pandas as pd
 
-DATA_PATH = ''
+DATA_PATH = 'data/data_original.parquet'
 
 def load_data(path):
     return pd.read_parquet(path)
@@ -36,6 +36,7 @@ class DecayCoefficientService:
         algorithm: str,
         hyperparameters,
         target: str,
+        lever_position: float, # LP
         features = None,
         custom = None,
     ):
@@ -43,6 +44,7 @@ class DecayCoefficientService:
             data = self.data, 
             algorithm = algorithm, 
             target = target,
+            lever_position = lever_position, # LP
             hyperparameters=hyperparameters,
             features=features,
             metadata=custom,
