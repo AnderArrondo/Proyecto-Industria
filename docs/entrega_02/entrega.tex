@@ -335,7 +335,11 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
     
 
 \section{Conclusiones}
-  % TODO
+	Los resultados obtenidos son muy buenos, los modelos más simples son aún asi los que peores resultados dan, sobre todo el que peor resultados ha dado ha sido el Linear Regression, especialmente cuando no permitíamos valores negativos. Esto se puede deber a las filas que mostraban correlación negativa sobre la variable objetivo, donde no se ha podido utilizar para el modelo y han tenido que asignarle un peso nulo, cuando en realidad se podrían haber usado con pesos negativos. 
+	Esto, obviamente, se hace como experimento, ya que no tiene ningún beneficio real limitar tanto el modelo, sobre todo cuando este es tan simple. Aunque puede que reduzca el tiempo de entrenamiento ínfimamente, se debería optar por limitar el tamaño de los pesos(ponerlos por ejemplo entre 20 y -20). Reducir tanto la capacidad del modelo va a obtener en la gran mayoría de los casos, resultados peores como hemos visto en nuestro caso. 
+	
+	\subsection{Usos en entornos reales}
+	Nosotros, al no saber nada más sobre el mantenimiento específico de esta fragata, no podemos saber cuando tenemos que programar la siguiente revisión, sin embargo, gracias a las cifras tan precisas que hemos obtenido y a la facilidad de uso de nuestro dashboard interactivo con \textit{streamlit} con integraciones de \textit{BentoML} u \textit{MLFlow}, los expertos en mantenimiento de navíos podrán tomar decisiones fácilmente y de manera óptima y eficiente.
 
 \appendix
 \section{Uso de inteligencia artificial}
