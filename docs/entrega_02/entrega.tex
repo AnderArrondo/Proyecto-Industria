@@ -332,6 +332,9 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
     \end{figure}
     
   \subsection{Fase de evaluación y validación}
+    A continuación se exponen los resultados cuantitativos logrados a lo largo de 21 experimentos. 
+
+    Las Figuras~\ref{fig:mae-lps} y~\ref{fig:r2-lps} muestran tres modelos diferentes para la predicción de la degradación de la turbina. La distinción entre los distintos modelos mostrados es qué posición de palanca predicen. Esto se debe a que anteriormente hipotetizabamos que \texttt{lp=\{1, 2\}} serían más difíciles de predecir debido a su forma en el espacio de características. Estos resultados validan esa hipótesis. Pese a que todos los modelos obtienen resultados excelentes tanto en MAE como $R^2$, el modelo que predice \texttt{lp=2} es, en comparación, ligeramente peor que los demás (\texttt{lp=\{4, 5\}}. Isolando la variable de la posición de palanca logramos observar que nuestra hipótesis era bien fundada.
     
     \begin{figure}[htbp]
     \centering
@@ -339,7 +342,7 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
         \centering
         \includegraphics[width=\textwidth]{media/mae-lp2-vs-rest.png}
         \caption{Métrica MAE de los resultados obtenidos.}
-        \label{fig:correl_lp1}
+        \label{fig:mae-lps}
     \end{subfigure}
 
     \hfill
@@ -348,7 +351,7 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
         \centering
         \includegraphics[width=\textwidth]{media/r2-lp2-vs-rest.png}
         \caption{Métrica $R^2$ de los resultados obtenidos.}
-        \label{fig:correl_lp9}
+        \label{fig:r2-lps}
     \end{subfigure}
 
     \caption{Comparación de resultados de la degradación de la turbina para distintos valores de \texttt{lp}.}
