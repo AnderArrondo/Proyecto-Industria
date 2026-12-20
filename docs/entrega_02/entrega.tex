@@ -251,6 +251,7 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
 
       Además, hipotetizamos que este hecho se relaciona con lo mencionado en la matriz de correlaciones. Las posiciones de palanca \texttt{lp=1} y \texttt{lp=2} obtendrían, según esta hipótesis, correlaciones menos acentuadas por la forma compleja en la que distribuyen las nubes de punto. En cambio, en el resto de casos, al tener correlaciones tan notorias, se forman estructuras casi lineales como planos.
     
+
 \begin{figure}[htbp]
     \centering
     % Fila superior: 2 subfiguras
@@ -284,11 +285,32 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
       
       
   \subsection{Fase de modelado}
-    El entrenamiento de modelos se ha realizado a partir de una ventana de \textit{Streamlit} que es compatible con una serie de modelos base predefinidos. Entre estos se encuentran, por ejemplo, la regresión lineal, random forest o multilayer perceptron (MLP). Esta ventana permite al usuario elegir uno de estos modelos junto a otras configuraciones de entrenamiento: porcentaje del split entre train-set y test-set, hiperparámetros propios de modelo seleccionado o la opción de aplicar validación cruzada. La Figura~\ref{fig:interfaz-entrenamiento} muestra esta interfaz de entrenamiento, donde se aprecian la selección del algoritmo, la variable objetivo, la posición de la palanca (\texttt{lp}), las variables de entrada, el porcentaje de datos de entrenamiento y los hiperparámetros del modelo.
+    Como se ha visto en el análisis exploratorio, la distribución de las variables cambia en función de la posición de la palanca (\texttt{lp}). Por este motivo, para entrenar un modelo se han utilizado únicamente las observaciones correspondientes a una misma posición. De esta manera, por ejemplo, podemos estudiar cómo varía la temperatura de salida de la turbina a medida que se degrada el compresor, manteniendo fija la posición de la palanca.
 
-    Una vez escogida una configuración dada, al entrenar el modelo se envía una petición al servicio de \textit{BentoML} para que entrene un modelo con dichas características y recibe las distintas métricas de evaluación. Internamente, el servicio de \textit{BentoML} guarda un checkpoint utilizando \textit{MLFlow} para posibilitar la reutilización de dicho modelo, en caso de ser el óptimo. Adicionalmente, \textit{MLFlow} permite acceder a la configuración enviada como petición para poder replicar los resultados obtenidos si hiciese falta.
+  \subsection{Entrenamiento de modelos}
+    En la ventana de \textit{Streamlit} que se muestra en la Figura~\ref{fig:interfaz-entrenamiento} se escogen el algoritmo, uno de los nueve valores de \texttt{lp} y el coeficiente de degradación que se quiere estimar, bien sea el del compresor o el de la turbina. A continuación, se pueden seleccionar las variables de entrada. Así, manteniendo el resto de la configuración, podemos comprobar, por ejemplo, cómo afecta al error del modelo prescindir de la lectura de un determinado sensor.
 
-    Gracias esta forma de trabajar, existe otra ventana dentro de la página web que funciona como un motor de inferencia, el cual permite escoger entre los distintos modelos ya entrenados (y almacenados en \textit{MLFlow}) para poder hacer nuevas predicciones. En este caso en concreto, puesto que nuestro dataset no tiene ningún componente temporal, no podemos hacer predicciones en tiempo real. Por lo que esta herramienta permite introducir valores de cada variable de entrada manualmente por el usuario en su lugar. La Figura~\ref{fig:interfaz-inferencia} muestra esta ventana de inferencia, en la que se selecciona un modelo entrenado (en el ejemplo, \textit{LinearRegression} con \texttt{lp=1.138} y RMSE $0.00627$), se muestran sus datos y los valores de las 11 variables de entrada, y se ofrece el botón para calcular la predicción.
+      Para ello, se han implementado cuatro modelos de regresión de la librería \textit{Scikit-learn}. En función del modelo escogido, la interfaz permite modificar los hiperparámetros propios de cada uno de ellos.
+
+      \begin{itemize}
+        \item \textbf{Regresión lineal.} Estima el coeficiente de degradación mediante una combinación lineal de las variables de entrada. Se puede incluir un término independiente y restringir los coeficientes de las variables a valores no negativos.
+        \item \textbf{\textit{Random Forest}.} La predicción se obtiene promediando las estimaciones de un conjunto de árboles de decisión. Entre otras opciones, se pueden escoger el número de árboles, su profundidad máxima y el número mínimo de muestras por hoja.
+        \item \textbf{\textit{Gradient Boosting}.} Los árboles se entrenan de forma sucesiva, de manera que cada nuevo árbol trata de corregir los errores del conjunto anterior. Se puede ajustar la tasa de aprendizaje, que determina cuánto contribuye cada árbol a la predicción final.
+        \item \textbf{Perceptrón multicapa (MLP).} Se pueden añadir o eliminar capas ocultas y escoger el número de neuronas de cada una de ellas, la función de activación y el optimizador. Dado que las magnitudes medidas por los sensores tienen escalas distintas, se estandarizan las entradas antes de entrenar la red neuronal.
+      \end{itemize}
+
+      Adicionalmente, la interfaz permite indicar otros hiperparámetros en formato \textit{JSON}. Una vez escogida la configuración, al pulsar \textit{Entrenar modelo} se envía una petición \texttt{POST} a la ruta \texttt{/train} del servicio de \textit{BentoML}.
+
+      Por defecto, se mezclan las observaciones correspondientes al valor de \texttt{lp} escogido y se utiliza el $80\,\%$ para el entrenamiento, reservando el $20\,\%$ restante para la validación final. Desde la propia ventana se puede modificar este reparto, conservar el orden original de los datos y activar la validación cruzada (\textit{K-Fold}). En este último caso, se divide únicamente el conjunto de entrenamiento en tantas partes como se indique. Por ejemplo, si se escogen cinco particiones, se entrena el modelo cinco veces, utilizando en cada ocasión cuatro partes para el ajuste y la restante para la evaluación.
+
+      Finalmente, se ajusta el modelo con todo el conjunto de entrenamiento y se evalúa sobre las observaciones reservadas al inicio. En la interfaz se muestran el tiempo de entrenamiento, el error absoluto medio (MAE), la raíz del error cuadrático medio (RMSE) y el coeficiente de determinación ($R^2$). Si se ha realizado la validación cruzada, se pueden consultar también los resultados de cada partición, su media y su desviación estándar. El servicio registra en \textit{MLflow} la configuración, las métricas y el modelo entrenado, lo que permite comparar los experimentos y recuperar posteriormente una versión concreta.
+
+  \subsection{Inferencia de modelos}
+    Para simular de forma sencilla el funcionamiento del sistema a bordo de una fragata, introduciríamos a mano las lecturas que proporcionarían los sensores en un instante dado. A partir de estas lecturas obtendríamos una estimación del coeficiente de degradación del componente que estemos estudiando. Dado que las observaciones del conjunto de datos no forman una serie temporal, lo que estimamos es el estado del componente en esas condiciones de funcionamiento, sin anticipar su evolución en el tiempo.
+
+      En primer lugar, escogeríamos en la ventana de inferencia una de las versiones registradas en \textit{MLflow}. En el ejemplo de la Figura~\ref{fig:interfaz-inferencia} se ha seleccionado un modelo de regresión lineal entrenado para \texttt{lp=1.138}. Al cargarlo, la interfaz muestra las 11 variables que se utilizaron durante su entrenamiento y rellena los campos con una observación del conjunto de datos correspondiente a esa misma posición de la palanca.
+
+      A continuación, sustituiríamos estos valores por las lecturas tomadas a bordo, como la temperatura a la salida de la turbina o el caudal de combustible. Las variables que se descartaron durante el entrenamiento aparecen en un desplegable independiente. Aunque se pueden introducir sus valores, estos no se envían al modelo. Al pulsar \textit{Calcular predicción}, la interfaz envía las lecturas seleccionadas mediante una petición \texttt{POST} a la ruta \texttt{/predict} de \textit{BentoML} y muestra en pantalla el coeficiente de degradación estimado.
 
     \begin{figure}[H]
       \centering
@@ -333,6 +355,11 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
     \label{fig:correl_comparacion}
 \end{figure}
     
+
+\section{Resultados}
+  Como resultado del trabajo realizado, hemos desarrollado una aplicación web basada en \textit{Streamlit} que permite entrenar y probar modelos de regresión para estimar la degradación del compresor y de la turbina. Desde la propia aplicación podemos comparar los resultados obtenidos con distintas configuraciones y seleccionar el modelo que mejor se ajuste a cada posición de la palanca.
+
+  Una vez seleccionado el modelo, podemos utilizarlo en un entorno simulado de producción. Para ello, recuperamos la versión registrada en \textit{MLflow} y la cargamos en el servicio de \textit{BentoML}. A continuación, introducimos manualmente las lecturas que proporcionarían los sensores de la fragata en un instante dado y obtenemos en pantalla el coeficiente de degradación estimado para el componente seleccionado.
 
 \section{Conclusiones}
 	Los resultados obtenidos son muy buenos, los modelos más simples son aún asi los que peores resultados dan, sobre todo el que peor resultados ha dado ha sido el Linear Regression, especialmente cuando no permitíamos valores negativos. Esto se puede deber a las filas que mostraban correlación negativa sobre la variable objetivo, donde no se ha podido utilizar para el modelo y han tenido que asignarle un peso nulo, cuando en realidad se podrían haber usado con pesos negativos. 
