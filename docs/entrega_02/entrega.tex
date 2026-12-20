@@ -191,6 +191,13 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
       v_{\text{km/h}} = v_{\text{kn}} \times 1.852
     \end{equation}
     
+    También decidimos convertir la columna \textit{TIC}, que representa el grado de apertura de la válvula de inyección de combustible del motor de la fragata, a una representación que en nuestra opinión es mejor. Pasando del formato actual (porcentajes mostrados como 7.13) a uno en el que se representen como fracciones(por ejemplo 0.0713). Para esto simplemente dividimos todas las columnas entre 100(Ecuación~\ref{eq:conversion-porcentaje}).
+    
+    \begin{equation}
+    	\label{eq:conversion-porcentaje}
+    	\textit{p\_nuevo} = \textit{p\_viejo} \div 100
+    \end{equation}
+    
   \subsection{Fase de análisis exploratorio de datos}
     La fase exploratoria se divide en una descripción general del dataset, el análisis de correlaciones y técnicas de reducción de dimensionalidad. Cada una de estas tiene una ventana independiente dentro de la web de \textit{Streamlit}.
     
