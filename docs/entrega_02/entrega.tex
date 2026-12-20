@@ -86,7 +86,7 @@
     
     \begin{figure}[H]
       \centering
-      \includegraphics[width=0.85\textwidth]{media/naval_propulsion_plant.jpg}
+      \includegraphics[width=0.75\textwidth]{media/naval_propulsion_plant.jpg}
       \caption{Ejemplo de la estructura de un propulsor naval.~\cite{wartsila_rina_novel_propulsion_arrangement_2021}}
       \label{fig:estructura-propulsor}
     \end{figure}
@@ -155,11 +155,43 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
 \end{figure}
     
   \subsection{Arquitectura de la solución}
-    % TODO
+    La solución implementada coordina varios servicios, por lo que a continuación se describe cómo están estructurados y cúales son sus finalidades. Esto queda resumido en la Figura~\ref{fig:arquitectura}.
+
+    \begin{itemize}
+      \item \textbf{Streamlit:} esta herramienta proporciona la interfaz de usuario con la cual se puede acceder a la información sobre el conjunto de datos, el análisis exploratorio y la fase de entrenamiento de modelos. La interfaz funciona a través de una servicio web, por lo que podría accederse desde cualquier dispositivo.
+      \item \textbf{BentoML:} proporciona un servicio de inferencia estandarizado para realizar las predicciones con una interfaz común independiente del modelo concreto a utilizar.      
+    \end{itemize}
+
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=0.9\linewidth]{media/arquitectura.png}
+      \caption{Arquitectura software de la solución propuesta, incluyendo los objetivos por componente.}
+      \label{fig:arquitectura}
+    \end{figure}
   \subsection{Fase de adquisición de datos}
-    % TODO
+    Este apartado contempla todas las transformaciones realizadas como preprocesamiento.
+    
+    Con el objetivo de minimizar la latencia de carga en \textit{Streamlit} se transforma el archivo del conjunto de datos original (en formato de texto plano) a un archivo \textit{parquet}. Este formato carga datos a mayor velocidad que archivos \textit{csv} y permite exclusiva de ciertas columnas para aumentar el rendimiento.
+
+    Adicionalmente, la variable de velocidad en el dataset original se medía en nudos. Pese a que es una unidad de medida correcta para dicha magnitud, no estamos familiarizados con ella. Por lo tanto, se decide transformar la columna a una unidad más reconocible para nuestros estándares como es el kilómetro por hora (km/h). La Ecuación~\ref{eq:conversion-unidad} muestra la fórmula de conversión entre unidades.
+
+    \begin{equation}
+      \label{eq:conversion-unidad}
+      v_{\text{km/h}} = v_{\text{kn}} \times 1.852
+    \end{equation}
+    
   \subsection{Fase de análisis exploratorio de datos}
-    % TODO
+    La fase exploratoria se divide en una descripción general del dataset, el análisis de correlaciones y técnicas de reducción de dimensionalidad. Cada una de estas tiene una ventana independiente dentro de la web de \textit{Streamlit}.
+    
+    \subsubsection{General}
+      % TODO 
+      
+    \subsubsection{Correlaciones}
+      % TODO
+      
+    \subsubsection{Reducción de dimensionalidad}
+      % TODO
+      
   \subsection{Fase de modelado}
     % TODO
   \subsection{Fase de evaluación y validación}
