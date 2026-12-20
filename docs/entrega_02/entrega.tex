@@ -115,6 +115,9 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
   Este apartado abarca la totalidad de la solución software propuesta para la resolución de la problemática. Desde su arquitectura basada en servicios interconectados, hasta el flujo de trabajo realizado a los datos para la obtención de resultados valiosos.
 
   \subsection{Intentos fallidos}
+    Este apartado recopila una serie de ideas para el trabajo que por cierto motivos no se han podido aplicar correctamente.
+    
+    \subsubsection{Simulador con ingeniería inversa}
     Tal y como se mencionó anteriormente (Sección~\ref{sec:trabajo-previo}), el conjunto de datos de este trabajo es sintético, puesto que fue generado a partir de un simulador avanzado. En el paper original, a pesar de que no menciona el simulador concreto utilizado, se refiere a un simulador implementado en \textit{Simulink} de \textit{MATLAB}. Este no parece ser de código abierto, ni accesible por ningún método.
 
     Consideramos interesante poder acceder al simulador que generó los datos por dos motivos fundamentales: transparencia y usos alternativos potenciales. Respecto al primer motivo, una fuente transparente permite examinar el origen de posibles errores y favorece el entendimiento global de los datos. En cuanto a lo segundo, en caso de tener un simulador fiable, podrían hacerse simulaciones temporales con el fin de poner a prueba nuestros modelos en entornos verosímiles. El simulador actual solo proporciona un registro por cada trio de palanca de mando, degradación del compresor y degradación de la turbina $(lp, d_c, d_t)$.
@@ -156,6 +159,9 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
     \caption{Proceso y descarte de la réplica del simulador original mediante IA.}
     \label{fig:descarte-simulador}
 \end{figure}
+
+\subsubsection{Transformada de Fourier}
+    Inicialmente, pensamos en introducir la transformada de fourier (FT) a nuestro análisis para aplicar los conceptos vistos en clase. Desafortunadamente, nos percatamos de que nuestro dataset no es compatible con esta técnica, ya que no posee ningún componente temporal. De hecho, cada observación es independiente del resto por lo que aplicarla no tendría ningún rigor lógico.  
     
   \subsection{Arquitectura de la solución}
     La solución implementada coordina varios servicios, por lo que a continuación se describe cómo están estructurados y cúales son sus finalidades. Esto queda resumido en la Figura~\ref{fig:arquitectura}.
@@ -173,7 +179,8 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
       \includegraphics[width=0.9\linewidth]{media/arquitectura.png}
       \caption{Arquitectura software de la solución propuesta, incluyendo los objetivos por componente.}
       \label{fig:arquitectura}
-    \end{figure}
+    \end{figure} 
+  
   \subsection{Fase de adquisición de datos y preprocesamiento}
     Este apartado contempla todas las transformaciones realizadas como preprocesamiento de los datos.
     
@@ -244,30 +251,45 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
 
       Además, hipotetizamos que este hecho se relaciona con lo mencionado en la matriz de correlaciones. Las posiciones de palanca \texttt{lp=1} y \texttt{lp=2} obtendrían, según esta hipótesis, correlaciones menos acentuadas por la forma compleja en la que distribuyen las nubes de punto. En cambio, en el resto de casos, al tener correlaciones tan notorias, se forman estructuras casi lineales como planos.
     
-      \begin{figure}[htbp]
+\begin{figure}[htbp]
+    \centering
+    % Fila superior: 2 subfiguras
+    \begin{subfigure}[b]{0.48\textwidth}
         \centering
-        \animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp1-}{0}{3}
-        \caption{Visualización 3D de PCA (\texttt{lp=1}) (animación visible en Adobe Acrobat Reader).}
+        \animategraphics[autoplay, loop, width=\textwidth]{1.3}{media/pca-dc-lp1-}{0}{3}
+        \caption{\texttt{lp=1}}
         \label{fig:pca_anim_lp1}
-      \end{figure}
-           
-      \begin{figure}[htbp]
-      	\centering
-      	\animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp2-}{0}{3}
-      	\caption{Visualización 3D de PCA (\texttt{lp=2}) (animación visible en Adobe Acrobat Reader).}
-      	\label{fig:pca_anim_lp2}
-      \end{figure}
-      
-      \begin{figure}[htbp]
-      	\centering
-      	\animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp3-}{0}{3}
-      	\caption{Visualización 3D de PCA (\texttt{lp=3}) (animación visible en Adobe Acrobat Reader).}
-      	\label{fig:pca_anim_lp3}
-      \end{figure}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \animategraphics[autoplay, loop, width=\textwidth]{1.3}{media/pca-dc-lp2-}{0}{3}
+        \caption{\texttt{lp=2}}
+        \label{fig:pca_anim_lp2}
+    \end{subfigure}
+
+    \vspace{1em} % Espacio vertical entre las dos filas
+
+    % Fila inferior: 1 subfigura centrada
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \animategraphics[autoplay, loop, width=\textwidth]{1.3}{media/pca-dc-lp3-}{0}{3}
+        \caption{\texttt{lp=3}}
+        \label{fig:pca_anim_lp3}
+    \end{subfigure}
+
+    \caption{Visualización 3D de PCA para distintos valores de \texttt{lp} (animación visible en Adobe Acrobat Reader).}
+    \label{fig:pca_anim_all}
+\end{figure}
       
       
   \subsection{Fase de modelado}
-    % TODO
+    El entrenamiento de modelos se ha realizado a partir de una ventana de \textit{Streamlit} que es compatible con una serie de modelos base predefinidos. Entre estos se encuentran, por ejemplo, la regresión lineal, random forest o multilayer perceptron (MLP). Esta ventana permite al usuario elegir uno de estos modelos junto a otras configuraciones de entrenamiento: porcentaje del split entre train-set y test-set, hiperparámetros propios de modelo seleccionado o la opción de aplicar validación cruzada.
+
+    Una vez escogida una configuración dada, al entrenar el modelo se envía una petición al servicio de \textit{BentoML} para que entrene un modelo con dichas características y recibe las distintas métricas de evaluación. Internamente, el servicio de \textit{BentoML} guarda un checkpoint utilizando \textit{MLFlow} para posibilitar la reutilización de dicho modelo, en caso de ser el óptimo. Adicionalmente, \textit{MLFlow} permite acceder a la configuración enviada como petición para poder replicar los resultados obtenidos si hiciese falta.
+
+    Gracias esta forma de trabajar, existe otra ventana dentro de la página web que funciona como un motor de inferencia, el cual permite escoger entre los distintos modelos ya entrenados (y almacenados en \textit{MLFlow}) para poder hacer nuevas predicciones. En este caso en concreto, puesto que nuestro dataset no tiene ningún componente temporal, no podemos hacer predicciones en tiempo real. Por lo que esta herramienta permite introducir valores de cada variable de entrada manualmente por el usuario en su lugar.
+    
   \subsection{Fase de evaluación y validación}
     % TODO
 
@@ -279,7 +301,7 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
   Para este trabajo, se ha usado la inteligencia artificial en diversas tareas. La metodología de uso siempre ha sido mantener a la inteligencia artificial en un segundo plano trabajando de asistente, nunca delegándole tareas completas. Las siguientes son las tareas principales donde nos ayudamos de la inteligencia artificial para mejorar nuestro trabajo.
   
   \begin{itemize}
-  	\item \textbf{Generación de gráficos:} Nos ayudo en el diseño de algunos gráficos de la librería matplotlib, ya que aún no tenemos control total sobre la misma
+  	\item \textbf{Generación de gráficos:} Nos ayudó en el diseño de algunos gráficos de la librería matplotlib, ya que aún no tenemos control total sobre la misma
   	
   	\item \textbf{UI de Streamlit:} Nos ayudo a entender bien como utilizar componentes avanzados para crear la interfaz de usuario de streamlit, ya que había componentes que queríamos utilizar pero no entendíamos del todo bien como se estructuraban en nuestro código.
   \end{itemize}
