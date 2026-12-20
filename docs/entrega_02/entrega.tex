@@ -162,7 +162,10 @@ Finalmente, se definió una hoja de ruta metodológica que abarca: la ingesta de
 
     \begin{itemize}
       \item \textbf{Streamlit:} esta herramienta proporciona la interfaz de usuario con la cual se puede acceder a la información sobre el conjunto de datos, el análisis exploratorio y la fase de entrenamiento de modelos. La interfaz funciona a través de una servicio web, por lo que podría accederse desde cualquier dispositivo.
-      \item \textbf{BentoML:} proporciona un motor de inferencia estandarizado para realizar las predicciones con una interfaz común independiente del modelo concreto a utilizar.      
+      
+      \item \textbf{BentoML:} proporciona un motor de inferencia estandarizado para realizar las predicciones con una interfaz común independiente del modelo concreto a utilizar. 
+
+      \item \textbf{MLFlow:} a fin de recopilar un historial trazable de los distintos modelos entrenados utilizamos esta herramienta para gestionar los distintos checkpoints. Estos luego pueden utilizarse a través de \textit{Streamlit} para realizar nuevas predicciones.
     \end{itemize}
 
     \begin{figure}[H]
@@ -235,31 +238,30 @@ presión de entrada del aire al compresor). Puesto que la varianza de estas colu
       La comparación de matrices de correlación en base a \texttt{lp} ofrece información que puede estar relacionada con la siguiente pestaña sobre reducción de dimensionalidad. Prestando atención a las dos variables que pretendemos predecir, notamos que para los valores de \texttt{lp=\{1.138, 2.992\}} las correlaciones del resto de cracterísticas son generalmente débiles, mientras que en el resto de valores de la palanca existen fuerte correlaciones. Esta comparativa puede apreciarse en las Subfiguras~\ref{fig:correl_mat_lp1} y~\ref{fig:correl_mat_lp9}.
       
     \subsubsection{Ingeniería de características}
+      En las figuras obtenidas a partir de PCA, logramos observar como los espacios de características con los primeros dos valores de \texttt{lp} albergan nubes de puntos con unas formas como hoyos (\texttt{lp=1.138}, véase la Figura~\ref{fig:pca_anim_lp1}) o formas similares a espirales (\texttt{lp=2.088}, Figura~\ref{fig:pca_anim_lp2}), mientras que el el resto de valores de la variable ofrecen nubes de puntos más simples y mejor diferenciadas: generalmente, estructuras similares a planos como por ejemplo la Figura~\ref{fig:pca_anim_lp3}.
       
-      
-      En las figuras obtenidas a partir de PCA, logramos observar como los espacios de características con los primeros dos valores de \texttt{lp} albergan nubes de puntos con unas formas como hoyos (\texttt{lp=1.138}) o formas similares a espirales (\texttt{lp=2.088}), mientras que el el resto de valores de la variable ofrecen nubes de puntos más simples y mejor diferenciadas: generalmente, estructuras similares a planos.
-      
-      Visualizados estos datos, nuestra hipótesis es que las predicciones de as variables objetivo de degradación correspondientes a los \texttt{lp} entre 3-7 serán mucho mejores y más fiables que para los 2 niveles de \texttt{lp} más bajos, ya que tienen los puntos más dispersos.
-      
+      Visualizados estos datos, nuestra hipótesis es que las predicciones de las variables objetivo de degradación correspondientes a los \texttt{lp} entre 3-7 serán mucho mejores y más fiables que para los 2 niveles de \texttt{lp} más bajos, ya que trazar una línea que los separe con fiabilidad resulta más difícil a simple vista.
 
+      Además, hipotetizamos que este hecho se relaciona con lo mencionado en la matriz de correlaciones. Las posiciones de palanca \texttt{lp=1} y \texttt{lp=2} obtendrían, según esta hipótesis, correlaciones menos acentuadas por la forma compleja en la que distribuyen las nubes de punto. En cambio, en el resto de casos, al tener correlaciones tan notorias, se forman estructuras casi lineales como planos.
+    
       \begin{figure}[htbp]
         \centering
         \animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp1-}{0}{3}
-        \caption{Visualización 3D de PCA (lp1) (animación visible en Adobe Acrobat Reader u Okular).}
+        \caption{Visualización 3D de PCA (\texttt{lp=1}) (animación visible en Adobe Acrobat Reader).}
         \label{fig:pca_anim_lp1}
       \end{figure}
            
       \begin{figure}[htbp]
       	\centering
       	\animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp2-}{0}{3}
-      	\caption{Visualización 3D de PCA (lp2) (animación visible en Adobe Acrobat Reader u Okular).}
+      	\caption{Visualización 3D de PCA (\texttt{lp=2}) (animación visible en Adobe Acrobat Reader).}
       	\label{fig:pca_anim_lp2}
       \end{figure}
       
       \begin{figure}[htbp]
       	\centering
       	\animategraphics[autoplay, loop, width=0.65\textwidth]{1.3}{media/pca-dc-lp3-}{0}{3}
-      	\caption{Visualización 3D de PCA (lp3) (animación visible en Adobe Acrobat Reader u Okular).}
+      	\caption{Visualización 3D de PCA (\texttt{lp=3}) (animación visible en Adobe Acrobat Reader).}
       	\label{fig:pca_anim_lp3}
       \end{figure}
       
